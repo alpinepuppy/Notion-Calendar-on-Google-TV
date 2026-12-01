@@ -5,6 +5,7 @@ on:
     paths:
       - NotionCalendarTV-v1.4.zip
       - .github/workflows/build-apk.yml
+      - upgrade-v1.5.py
 permissions:
   contents: read
 jobs:
@@ -17,6 +18,9 @@ jobs:
           test -f NotionCalendarTV-v1.4.zip
           unzip -q NotionCalendarTV-v1.4.zip
           test -f NotionCalendarTV/settings.gradle
+      - name: Apply desktop calendar v1.5 update
+        working-directory: NotionCalendarTV
+        run: python3 ../upgrade-v1.5.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,12 +44,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check local web control API
+        working-directory: NotionCalendarTV
+        run: |
+          javac -d /tmp/calendar-test app/src/main/java/com/calendarwall/tv/ControlServer.java tests/ControlServerTest.java
+          java -cp /tmp/calendar-test com.calendarwall.tv.ControlServerTest
       - name: Assemble debug APK
         working-directory: NotionCalendarTV
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Notion-Calendar-TV-APK
+          name: Notion-Calendar-TV-v1.5-APK
           path: NotionCalendarTV/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
